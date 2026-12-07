@@ -12,7 +12,17 @@ flowchart LR
   R --> S
 ```
 
+!!! warning
+    The historical Terraform uses .NET 6 and the .NET in-process worker, whose
+    support ended November 10, 2026. Migrate the application and configuration
+    to a supported isolated worker before deployment. The repository does not
+    include application code or a load test. See
+    [Microsoft's migration guide](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model).
+
 ## Deployment choices
+
+Flex Consumption manages package deployment; do not set `WEBSITE_RUN_FROM_PACKAGE`
+on this plan. See [package deployment](https://learn.microsoft.com/en-us/azure/azure-functions/deployment-zip-push).
 
 | Practice | Why it helps |
 | --- | --- |
