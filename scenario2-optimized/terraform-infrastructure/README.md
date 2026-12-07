@@ -19,6 +19,13 @@ Last updated: 2025-09-05
 
 ## Prerequisites
 
+> **Historical sample:** This configuration uses .NET 6 and the .NET
+> in-process Functions worker, whose support ended November 10, 2026. Migrate
+> the application and settings to a supported isolated worker before deployment:
+> [Microsoft's migration guide](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model).
+> Review the SQL firewall, Key Vault, and Terraform state for your environment.
+> This repository does not include the function application or a load test.
+
 - An `Azure subscription is required`. All other resources, including instructions for creating a Resource Group, are provided in this workshop.
 - `Contributor role assigned or any custom role that allows`: access to manage all resources, and the ability to deploy resources within subscription.
 - If you choose to use the Terraform approach, please ensure that:

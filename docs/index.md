@@ -3,6 +3,12 @@
 This learning hub explores how Azure Function Apps run on App Service infrastructure and how code, deployment choices, diagnostics, and workload behavior can influence temporary-file activity. The source repository contains two deliberately contrasting scenarios: a writable deployment with aggressive logging and a mounted-package deployment with reduced logging.
 
 !!! warning
+    The historical Terraform uses the unsupported .NET in-process worker and
+    .NET 6. Migrate the application and configuration before deployment using
+    [Microsoft's guidance](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model).
+    This repository does not include function application code or a load test.
+
+!!! warning
     Treat this as a controlled learning comparison, not a universal statement about Azure Functions cleanup or platform behavior. Validate current limits, storage semantics, observability requirements, workload patterns, and operational guidance in the official Azure documentation for your hosting plan and region.
 
 ```mermaid

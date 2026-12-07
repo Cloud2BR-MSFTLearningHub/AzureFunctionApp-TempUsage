@@ -19,8 +19,11 @@ flowchart LR
 | App content behavior | Extracted application files are writable. | Package is mounted read-only. |
 | Diagnostics | Detailed diagnostics enabled in the source setup. | Detailed diagnostics disabled in the source setup. |
 | Default host log level | `Information` | `Warning` |
-| Application Insights sampling | `100` percent in the source example. | `5` percent in the source example. |
-| Other source tuning | Temp access is enabled and SCM separation is retained. | Temp access is disabled; the example adds health checks and pre-warmed instances. |
+| Application Insights resource setting | `sampling_percentage = 100` in Terraform. | `sampling_percentage = 5` in Terraform. These values do not establish the percentage of all telemetry sent or retained. |
+| Other source settings | The example sets `WEBSITE_ENABLE_TEMP_ACCESS=true` and retains SCM separation. | The example sets `WEBSITE_ENABLE_TEMP_ACCESS=false`, disables SCM separation, and adds a health check and pre-warmed instance. These settings are not evidence that temp access is controlled or performance improves. |
+
+!!! warning
+    The Terraform uses .NET 6 and the unsupported .NET in-process worker. Migrate the application and configuration before deployment. No test application is included. Disabling SCM separation is a legacy mode that is no longer fully supported. See [migration guidance](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model) and [App Service settings](https://learn.microsoft.com/en-us/azure/app-service/reference-app-settings).
 
 !!! warning
     Do not blindly transfer these app settings to a production workload. Logging, sampling, diagnostics, health checks, deployment methods, and SCM configuration are workload-specific trade-offs. Verify the setting's current support and behavior in Microsoft documentation before adopting it.

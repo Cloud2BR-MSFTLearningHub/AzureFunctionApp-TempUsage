@@ -1,150 +1,64 @@
-# Scenario 2 - Overview <br/> Optimized Mounted Deployment with Minimal Disk Write Access
+# Scenario 2 - Mounted-Package Deployment
 
 Costa Rica
 
-[![GitHub](https://img.shields.io/badge/--181717?logo=github&logoColor=ffffff)](https://github.com/) [Cloud2BR OSS - Learning Hub](https://github.com/Cloud2BR-MSFTLearningHub)
+[![GitHub](https://img.shields.io/badge/--181717?logo=github&logoColor=ffffff)](https://github.com/)
+[Cloud2BR OSS - Learning Hub](https://github.com/Cloud2BR-MSFTLearningHub)
 
-Last updated: 2025-09-05
+Last updated: 2026-12-06
 
------------------------------
+----------
 
-> This scenario is designed to test minimal temp file creation and stable disk usage in Azure Functions.
+This historical configuration demonstrates a read-only application package and
+different logging settings. It does not guarantee negligible temp files, stable
+disk usage, lower latency, or that restarts will not be needed.
 
-<details>
-<summary><b>List of References</b> (Click to expand)</summary>
-  
-- [Kudu service overview](https://learn.microsoft.com/en-us/azure/app-service/resources-kudu)
-- [Run from package](https://learn.microsoft.com/en-us/azure/app-service/deploy-run-package)
-- [log levels types](https://learn.microsoft.com/en-us/azure/azure-functions/configure-monitoring?tabs=v2#configure-log-levels)
-- [How to configure monitoring for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/configure-monitoring?tabs=v2)
-- [host.json reference for Azure Functions 2.x and later](https://learn.microsoft.com/en-us/azure/azure-functions/functions-host-json#override-hostjson-values)
-- [Sampling overrides %](https://learn.microsoft.com/en-us/azure/azure-monitor/app/java-standalone-config#sampling-overrides)
-- [Sampling in Azure Monitor Application Insights with OpenTelemetry](https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-sampling)
-
-</details>
-
-<details>
-<summary><b>Table of content</b> (Click to expand)</summary>
-
-- [Infrastructure Setup](#infrastructure-setup)
-- [Deployment Instructions](#deployment-instructions)
-- [Testing](#testing)
-- [Monitoring](#monitoring)
-
-</details>
-
-> [!NOTE]
-> Expected Results: <br/>
-> - Minimal temp file creation <br/>
-> - Disk usage remains stable over time <br/>
-> - Restart not required for cleanup 
+> **Runtime warning:** The Terraform configures .NET 6 and the .NET in-process
+> Functions worker, whose support ended November 10, 2026. Migrate the app and
+> settings to a supported isolated worker before deployment. See the
+> [Microsoft migration guide](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model).
+> No function application code or load generator is included in this repository.
 
 ## Infrastructure Setup
 
-- **App Service Plan (Windows)** - P1v3 tier for high-load testing
+The Windows P1v3 sample configures `WEBSITE_RUN_FROM_PACKAGE=1` and a `Warning`
+host log level. The package makes application content under `wwwroot` read-only,
+but the application and platform can still use temporary storage. Package
+settings differ by plan; Flex Consumption must not set
+`WEBSITE_RUN_FROM_PACKAGE`. See
+[package-based deployment](https://learn.microsoft.com/en-us/azure/azure-functions/deployment-zip-push).
 
-  ```terraform
-  # Service Plan  
-  sku_name            = "P1v3"    
-  ```
+The sample also sets `WEBSITE_DISABLE_SCM_SEPARATION=true`. Microsoft describes
+this as a legacy mode that is no longer fully supported; do not adopt it as a
+performance recommendation. `WEBSITE_ENABLE_TEMP_ACCESS=false` is not a
+documented way to prevent an app from creating temp files.
 
-    <img width="1908" height="842" alt="image" src="https://github.com/user-attachments/assets/4cf56d87-c9f9-4711-95a7-1f130422fd3d" />
-
-- **Deployment Method (Function App Environment Variables)**: ZipDeploy with mounted package
-
-  > This means your app is deployed as a mounted package (the .zip is mounted read-only, not extracted to disk). `Significantly reduces disk writes and temp file creation, as the app cannot write to its own content folder. This is the recommended deployment method for Azure Functions.`
-
-  ```terraform
-  # Use mounted package deployment for optimized disk usage
-  "WEBSITE_RUN_FROM_PACKAGE" = "1"
-  ```
-
-    <img width="1903" height="842" alt="image" src="https://github.com/user-attachments/assets/0832b23f-e1eb-4b91-be0b-6c48456ad3e9" />
-
-- **Diagnostics Settings (Function App Environment Variables)**: Minimal diagnostics enabled
-
-  > Disables detailed diagnostics. `Reduces logging overhead and disk write operations, improving performance.`
-
-  ```terraform
-  # Disable detailed diagnostics for better performance
-  "WEBSITE_ENABLE_DETAILED_DIAGNOSTICS" = "false"
-  ```
-
-    <img width="1917" height="796" alt="image" src="https://github.com/user-attachments/assets/2cb191a9-1615-42c6-bb2c-635cb4dacf27" />
-
-- **Logging Configuration (Function App Environment Variables)**: Minimal logging enabled. Click here to understand more about [log levels types](https://learn.microsoft.com/en-us/azure/azure-functions/configure-monitoring?tabs=v2#configure-log-levels)
-
-  > Only warnings and errors are logged. `Minimizes disk usage from logs while still capturing important events.`
-
-  ```terraform
-  # Set minimal logging
-  "AzureFunctionsJobHost__logging__LogLevel__Default" = "Warning"
-  ```
-
-    <img width="1898" height="828" alt="image" src="https://github.com/user-attachments/assets/63e99c2c-a1b0-4f62-ab11-9dd5df6db6a1" />
-
-- **SCM Separation (Function App Environment Variables)**: Disabled for better performance
-
-  > SCM stands for Source Control Management (Kudu), used for advanced diagnostics and deployment.
-  > Setting this to true means SCM (Kudu) and the main app run in the same process. `Increases performance and reduces resource consumption, but may reduce isolation between diagnostics and the main app`
-  
-  ```terraform
-  # Disable SCM separation for better performance
-  "WEBSITE_DISABLE_SCM_SEPARATION" = "true"
-  ```
-
-    <img width="1907" height="842" alt="image" src="https://github.com/user-attachments/assets/1becf18e-26a4-4434-b1b0-1ef787bc8e29" />
-
-- **Temp Access (Function App Environment Variables)**: Explicitly disabled for better performance
-
-  > Disables access to the temp directory for the Function App. Prevents the app from creating temp files, further reducing disk writes and risk of disk filling up.
-
-  ```terraform
-  # Disable temp file access for better performance
-  "WEBSITE_ENABLE_TEMP_ACCESS" = "false"
-  ```
-
-    <img width="1907" height="841" alt="image" src="https://github.com/user-attachments/assets/c0ba9444-0641-4a31-9004-c29fe6cc1ff9" />
-
-- Another recommendation from the infrastructure setup is to separate storage: one dedicated to runtime operations and another for handling routine data transactions.
-
-<img width="332" height="258" alt="FunctionApp Temp Usage - Diagrams" src="https://github.com/user-attachments/assets/0ecc6ff7-ec9c-4d90-b107-adc9a5fee63f" />
-
-> Overall:
-
-<img width="973" height="825" alt="image" src="https://github.com/user-attachments/assets/2aea9cda-dc75-4e4a-9879-3a03334d5b47" />
-
-- **Application Insights**: Sampling enabled (5%). Click here to understand more about [Sampling overrides %](https://learn.microsoft.com/en-us/azure/azure-monitor/app/java-standalone-config#sampling-overrides)
-
-  > Only 5% of telemetry data (logs, traces) is sent to Application Insights. `Greatly reduces disk and network usage, while still providing insight into application health.`
-  
-  ```terraform
-  # Enable sampling - optimized for low disk usage
-  sampling_percentage = 5
-  ```
-
-  <img width="1903" height="837" alt="image" src="https://github.com/user-attachments/assets/48c3c1c1-b4df-4483-b204-37886708a614" />
-
-- **Key Vault Integration**: Secrets stored in Azure Key Vault with auto-generated credentials
-- **Managed Identity**: System-assigned identity for Key Vault and Storage access
+The Application Insights resource's `sampling_percentage=5` does not guarantee
+that exactly 5% of all application telemetry is sent or retained. Confirm
+source-level and ingestion sampling and preserve diagnostics appropriate for
+the workload; see [Functions monitoring](https://learn.microsoft.com/en-us/azure/azure-functions/configure-monitoring).
 
 ## Deployment Instructions
 
-1. Please follow the [Terraform Deployment guide](./terraform-infrastructure/README.md) to deploy the necessary Azure resources for the workshop.
-2. After infrastructure deployment, follow the deployment approaches in [DEPLOYMENT.md](./DEPLOYMENT.md) to publish the function app using the mounted package approach.
+The [Terraform guide](./terraform-infrastructure/README.md) describes the
+historical infrastructure workflow; it needs the runtime migration described
+above. Review SQL networking, Key Vault, and Terraform state before use.
+Provide and deploy your own supported test application using
+[Azure Functions deployment guidance](https://learn.microsoft.com/en-us/azure/azure-functions/functions-deployment-technologies).
 
 ## Testing
 
-> The function app includes HTTP triggers that can be used to test disk usage under load. Use tools like Apache JMeter or Azure Load Testing to simulate concurrent users.
+Use the same application, plan, region, duration, and load as the comparison
+scenario. Measure temp files, available disk, errors, latency, and telemetry.
+Include failure and cleanup paths; compare actual observations rather than
+assuming a result.
 
 ## Monitoring
 
-> Monitor the function app using:
+Use supported [Functions monitoring](https://learn.microsoft.com/en-us/azure/azure-functions/configure-monitoring),
+Application Insights, Azure Monitor, and Kudu where available for the selected
+hosting plan. Avoid reducing logging so far that incidents cannot be diagnosed.
 
-- Azure Portal > Function App > Development Tools > Advanced tools ([Kudu](https://learn.microsoft.com/en-us/azure/app-service/resources-kudu))
-
-- Application Insights
-- Azure Monitor metrics
 
 <!-- START BADGE -->
 <div align="center">

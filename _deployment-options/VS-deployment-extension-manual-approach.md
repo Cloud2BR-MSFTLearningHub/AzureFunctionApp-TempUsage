@@ -17,6 +17,8 @@ Last updated: 2025-10-01
 
 ## Function App Hosting Options 
 
+> **Current hosting guidance:** Consumption is a legacy plan; Microsoft recommends Flex Consumption for new serverless apps. Python Functions require Linux. The repository's historical Terraform instead creates Windows apps configured for .NET 6 in-process, whose support ended November 10, 2026. Migrate before deployment. See [hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale) and [migration guidance](https://learn.microsoft.com/en-us/azure/azure-functions/migrate-dotnet-to-isolated-model).
+
 > In the context of Azure Function Apps, a `hosting option refers to the plan you choose to run your function app`. This choice affects how your function app is scaled, the resources available to each function app instance, and the support for advanced functionalities like virtual network connectivity and container support.
 
 > [!TIP]  
@@ -55,7 +57,7 @@ Last updated: 2025-10-01
 |--------|-------------|
 | **Scale to Zero** | `Yes` |
 | **Scale Behavior** | `Event-driven` |
-| **Virtual Networking** | `Optional` |
+| **Virtual Networking** | Outbound VNet integration is not supported on the legacy Consumption plan. |
 | **Dedicated Compute & Reserved Cold Start** | `No` |
 | **Max Scale Out (Instances)** | `200` |
 | **Example AI Use Cases** | `Lightweight AI APIs`, `scheduled AI tasks`, `low-traffic AI event processing`. Great for sentiment analysis, simple image recognition, and batch ML tasks. |
@@ -95,7 +97,7 @@ Last updated: 2025-10-01
 
 | Feature | Description |
 |--------|-------------|
-| **Scale to Zero** | `No` |
+| **Scale to Zero** | Supported when configured with a minimum of zero replicas. |
 | **Scale Behavior** | `Containerized microservices environment` |
 | **Virtual Networking** | `Yes` |
 | **Dedicated Compute & Reserved Cold Start** | `Yes` |
@@ -118,7 +120,7 @@ Last updated: 2025-10-01
   - `FORM_RECOGNIZER_ENDPOINT`: For example: `https://<your-form-recognizer-endpoint>.cognitiveservices.azure.com/` 🡢 `Review the existence of this, if not create it`
   - `FORM_RECOGNIZER_KEY`: Your Documment Intelligence Key (Form Recognizer). 🡢
   - `FUNCTIONS_EXTENSION_VERSION`: `~4` 🡢 `Review the existence of this, if not create it`
-  - `WEBSITE_RUN_FROM_PACKAGE`: `1` 🡢 `Review the existence of this, if not create it`
+  - `WEBSITE_RUN_FROM_PACKAGE`: use `1` only where supported by the selected plan; do not set it on Flex Consumption. See [package deployment](https://learn.microsoft.com/en-us/azure/azure-functions/deployment-zip-push).
   - `FUNCTIONS_WORKER_RUNTIME`: `python` 🡢 `Review the existence of this, if not create it`
   - `FUNCTIONS_NODE_BLOCK_ON_ENTRY_POINT_ERROR`: `true` (This setting ensures that all entry point errors are visible in your application insights logs). 🡢 `Review the existence of this, if not create it`
 
@@ -230,7 +232,7 @@ Last updated: 2025-10-01
     | --- | --- |
     | <img width="550" alt="image" src="https://github.com/user-attachments/assets/239516e0-a4b7-4e38-8c2b-9be12ebb00de"> | <img width="550" alt="image" src="https://github.com/user-attachments/assets/91bd6bd8-ec21-4e1a-ae86-df577d37bcbb">| 
 
-  - Since this function has already been tested, you can deploy your code to the function app in your subscription. If you want to test, you can use run your function locally for testing.
+  - Test your own function locally and validate identity, configuration, and dependencies before deploying it to a compatible Function App.
     - Click on the `Azure` icon.
     - Under `workspace`, click on the `Function App` icon.
     - Click on `Deploy to Azure`.
